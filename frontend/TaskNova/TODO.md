@@ -1,0 +1,1 @@
+- [x] Step 1: Edit TaskModal.jsx to remove TypeScript syntax (generics, type annotations, casts)

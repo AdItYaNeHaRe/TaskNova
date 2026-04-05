@@ -13,6 +13,17 @@ const AvatarUploadTab = ({ user }) => {
   const initials = getInitials(user.first_name, user.last_name, user.email);
   const avatarColor = getAvatarColor(user.email);
 
+  // Build full URL for avatar if it's a relative path
+  const getAvatarUrl = () => {
+    if (!user.avatar_url) return null;
+    if (user.avatar_url.startsWith("http")) return user.avatar_url;
+    // Convert relative path to full URL
+    const apiBaseUrl = import.meta.env.VITE_API_URL || "http://localhost:8000";
+    return `${apiBaseUrl}${user.avatar_url}`;
+  };
+
+  const avatarUrl = getAvatarUrl();
+
   const handleFileSelect = (file) => {
     if (!file) return;
 
@@ -73,40 +84,49 @@ const AvatarUploadTab = ({ user }) => {
   return (
     <div className="space-y-8">
       {/* Current Avatar */}
-      <div>
-        <h3 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-4 pb-2 border-b border-gray-100">
+      <div className="bg-gray-50 rounded-lg p-6 sm:p-8">
+        <h3 className="text-base font-semibold text-gray-900 mb-6 flex items-center gap-2">
+          <div className="w-1 h-6 bg-indigo-600 rounded" />
           Current Avatar
         </h3>
-        <div className="flex items-center gap-6">
-          <div>
-            {user.avatar_url ? (
+        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6">
+          <div className="flex-shrink-0">
+            {avatarUrl ? (
               <img
-                src={user.avatar_url}
+                src={avatarUrl}
                 alt={user.full_name}
-                className="w-24 h-24 rounded-full border-2 border-gray-200 object-cover"
+                className="w-32 h-32 rounded-full border-4 border-white shadow-lg object-cover"
+                onError={(e) => {
+                  console.error("Avatar failed to load:", avatarUrl);
+                }}
               />
             ) : (
               <div
-                className="w-24 h-24 rounded-full border-2 border-gray-200 flex items-center justify-center text-3xl font-bold text-white"
+                className="w-32 h-32 rounded-full border-4 border-white shadow-lg flex items-center justify-center text-4xl font-bold text-white"
                 style={{ backgroundColor: avatarColor }}
               >
                 {initials}
               </div>
             )}
           </div>
-          <div>
-            <p className="text-sm text-gray-600">
-              {user.avatar_url
-                ? "You have a custom avatar"
+          <div className="flex-1">
+            <p className="text-gray-700 font-medium mb-2">
+              {avatarUrl
+                ? "✓ You have a custom avatar"
                 : "You don't have a custom avatar yet"}
             </p>
-            {user.avatar_url && (
+            <p className="text-sm text-gray-500 mb-4">
+              {avatarUrl
+                ? "Your profile picture is displayed across the application"
+                : "Upload a profile picture to personalize your account"}
+            </p>
+            {avatarUrl && (
               <button
                 onClick={handleRemove}
                 disabled={removeMutation.isPending}
-                className="mt-3 flex items-center gap-2 text-red-600 hover:text-red-700 disabled:opacity-50"
+                className="inline-flex items-center gap-2 px-4 py-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-medium"
               >
-                <Trash2 size={16} />
+                <Trash2 size={18} />
                 Remove Avatar
               </button>
             )}
@@ -115,19 +135,20 @@ const AvatarUploadTab = ({ user }) => {
       </div>
 
       {/* Upload Area */}
-      <div>
-        <h3 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-4 pb-2 border-b border-gray-100">
+      <div className="bg-gray-50 rounded-lg p-6 sm:p-8">
+        <h3 className="text-base font-semibold text-gray-900 mb-6 flex items-center gap-2">
+          <div className="w-1 h-6 bg-indigo-600 rounded" />
           Upload New Avatar
         </h3>
 
         {/* Preview */}
         {preview && (
-          <div className="mb-4">
-            <p className="text-sm font-medium text-gray-700 mb-2">Preview</p>
+          <div className="mb-6">
+            <p className="text-sm font-medium text-gray-700 mb-3">Preview</p>
             <img
               src={preview}
               alt="Preview"
-              className="w-24 h-24 rounded-full object-cover border-2 border-indigo-200"
+              className="w-32 h-32 rounded-full object-cover border-4 border-indigo-200 shadow-md"
             />
           </div>
         )}
@@ -136,17 +157,20 @@ const AvatarUploadTab = ({ user }) => {
         <div
           onDrop={handleDrop}
           onDragOver={(e) => e.preventDefault()}
-          className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-indigo-500 transition-colors"
+          className="border-3 border-dashed border-gray-300 rounded-xl p-8 text-center hover:border-indigo-500 hover:bg-indigo-50 transition-all"
         >
-          <Upload className="w-10 h-10 text-gray-400 mx-auto mb-3" />
-          <p className="text-gray-700 font-medium mb-1">
-            Drag & drop image here or click to browse
+          <Upload className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+          <p className="text-gray-900 font-semibold mb-2 text-lg">
+            Drag & drop your image
           </p>
-          <p className="text-sm text-gray-500 mb-4">
-            JPG, PNG, or WEBP (max 2MB)
+          <p className="text-gray-500 mb-4">
+            or click the button below to select a file
+          </p>
+          <p className="text-xs text-gray-500 mb-6">
+            Supported: JPG, PNG, WebP • Maximum size: 2MB
           </p>
           <label className="inline-block">
-            <span className="px-4 py-2 bg-indigo-50 text-indigo-600 rounded-lg hover:bg-indigo-100 cursor-pointer font-medium transition-colors">
+            <span className="px-6 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 cursor-pointer font-semibold transition-colors inline-block">
               Choose File
             </span>
             <input
@@ -169,7 +193,7 @@ const AvatarUploadTab = ({ user }) => {
           <button
             onClick={handleUpload}
             disabled={uploadMutation.isPending}
-            className="flex-1 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-medium"
+            className="flex-1 px-6 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed font-semibold shadow-md hover:shadow-lg"
           >
             {uploadMutation.isPending ? "Uploading..." : "Upload Avatar"}
           </button>
@@ -178,7 +202,7 @@ const AvatarUploadTab = ({ user }) => {
               setPreview(null);
               setSelectedFile(null);
             }}
-            className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium"
+            className="flex-1 px-6 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-all font-semibold"
           >
             Cancel
           </button>

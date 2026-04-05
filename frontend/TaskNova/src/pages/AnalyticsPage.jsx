@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { usePageTitle } from "../hooks/usePageTitle";
+import { useExport } from "../hooks/useExport";
 import {
   useAnalyticsOverview,
   useCompletionTrend,
@@ -20,11 +21,15 @@ import PeakHoursChart from "../components/analytics/PeakHoursChart";
 import StreakCard from "../components/analytics/StreakCard";
 import DailyReportTable from "../components/analytics/DailyReportTable";
 import LoadingSpinner from "../components/common/LoadingSpinner";
+import ExportButton from "../components/export/ExportButton";
+import ExportModal from "../components/export/ExportModal";
+import ExportProgressToast from "../components/export/ExportProgressToast";
 
 const AnalyticsPage = () => {
   usePageTitle("Analytics");
   const [period, setPeriod] = useState(30);
   const [reportsPage, setReportsPage] = useState(1);
+  const [exportModalOpen, setExportModalOpen] = useState(false);
 
   // Fetch all analytics data
   const overview = useAnalyticsOverview(period);
@@ -34,6 +39,7 @@ const AnalyticsPage = () => {
   const peakHours = usePeakHours(period);
   const streak = useStreak();
   const dailyReports = useDailyReports(period, reportsPage);
+  const { status, filename, exportAnalytics, isExporting } = useExport();
 
   const isLoading =
     overview.isLoading ||
@@ -75,8 +81,15 @@ const AnalyticsPage = () => {
         </div>
       ) : (
         <>
-          {/* Header */}
-          <AnalyticsHeader period={period} onPeriodChange={setPeriod} />
+          {/* Header with Export */}
+          <div className="flex items-center justify-between mb-8">
+            <AnalyticsHeader period={period} onPeriodChange={setPeriod} />
+            <ExportButton
+              type="analytics"
+              onClick={() => setExportModalOpen(true)}
+              isLoading={isExporting}
+            />
+          </div>
 
           {/* Summary Cards */}
           <AnalyticsSummaryCards
@@ -127,6 +140,24 @@ const AnalyticsPage = () => {
               currentPage={reportsPage}
             />
           </div>
+
+          {/* Export Modal */}
+          <ExportModal
+            isOpen={exportModalOpen}
+            onClose={() => setExportModalOpen(false)}
+            type="analytics"
+            onExport={exportAnalytics}
+            isExporting={isExporting}
+          />
+
+          {/* Export Progress Toast */}
+          {status && (
+            <ExportProgressToast
+              status={status}
+              filename={filename}
+              onDismiss={() => {}}
+            />
+          )}
         </>
       )}
     </div>

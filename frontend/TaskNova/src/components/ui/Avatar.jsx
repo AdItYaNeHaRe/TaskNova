@@ -12,12 +12,26 @@ const Avatar = ({ user, size = "md" }) => {
     return (first + last).toUpperCase() || user.email?.[0].toUpperCase() || "?";
   };
 
-  if (user?.avatar) {
+  // Build full URL for avatar if it's a relative path
+  const getAvatarUrl = () => {
+    if (!user?.avatar_url) return null;
+    if (user.avatar_url.startsWith("http")) return user.avatar_url;
+    // Convert relative path to full URL
+    const apiBaseUrl = import.meta.env.VITE_API_URL || "http://localhost:8000";
+    return `${apiBaseUrl}${user.avatar_url}`;
+  };
+
+  const avatarUrl = getAvatarUrl();
+
+  if (avatarUrl) {
     return (
       <img
-        src={user.avatar}
+        src={avatarUrl}
         alt={`${user.first_name} ${user.last_name}`}
-        className={`${sizeClasses[size]} rounded-full object-cover`}
+        className={`${sizeClasses[size]} rounded-full object-cover border border-gray-200`}
+        onError={(e) => {
+          console.error("Avatar failed to load:", avatarUrl);
+        }}
       />
     );
   }

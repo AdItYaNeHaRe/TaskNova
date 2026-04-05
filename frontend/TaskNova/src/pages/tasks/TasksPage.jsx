@@ -2,7 +2,11 @@ import { useState, useCallback } from "react";
 import { Plus, Grid3x3, List } from "lucide-react";
 import { usePageTitle } from "../../hooks/usePageTitle";
 import { useTaskList } from "../../hooks/useTasks";
+import { useExport } from "../../hooks/useExport";
 import Button from "../../components/ui/Button";
+import ExportButton from "../../components/export/ExportButton";
+import ExportModal from "../../components/export/ExportModal";
+import ExportProgressToast from "../../components/export/ExportProgressToast";
 import TaskFilters from "./components/TaskFilters";
 import TaskSearch from "./components/TaskSearch";
 import TaskCard from "./components/TaskCard";
@@ -21,6 +25,7 @@ const TasksPage = () => {
   const [ordering, setOrdering] = useState("-created_at");
   const [page, setPage] = useState(1);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [exportModalOpen, setExportModalOpen] = useState(false);
 
   const { data, isLoading, error } = useTaskList(
     filters,
@@ -28,6 +33,7 @@ const TasksPage = () => {
     ordering,
     page,
   );
+  const { status, filename, exportTasks, isExporting } = useExport();
 
   const handleViewChange = (newView) => {
     setView(newView);
@@ -66,10 +72,17 @@ const TasksPage = () => {
               {totalCount} task{totalCount !== 1 ? "s" : ""}
             </p>
           </div>
-          <Button variant="primary" onClick={() => setIsModalOpen(true)}>
-            <Plus className="w-5 h-5" />
-            New Task
-          </Button>
+          <div className="flex gap-3">
+            <ExportButton
+              type="tasks"
+              onClick={() => setExportModalOpen(true)}
+              isLoading={isExporting}
+            />
+            <Button variant="primary" onClick={() => setIsModalOpen(true)}>
+              <Plus className="w-5 h-5" />
+              New Task
+            </Button>
+          </div>
         </div>
 
         {/* View Toggle */}
@@ -202,6 +215,25 @@ const TasksPage = () => {
         onClose={() => setIsModalOpen(false)}
         mode="create"
       />
+
+      {/* Export Modal */}
+      <ExportModal
+        isOpen={exportModalOpen}
+        onClose={() => setExportModalOpen(false)}
+        type="tasks"
+        currentFilters={filters}
+        onExport={exportTasks}
+        isExporting={isExporting}
+      />
+
+      {/* Export Progress Toast */}
+      {status && (
+        <ExportProgressToast
+          status={status}
+          filename={filename}
+          onDismiss={() => {}}
+        />
+      )}
     </div>
   );
 };

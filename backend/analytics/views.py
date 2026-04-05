@@ -4,6 +4,10 @@ from rest_framework.response import Response
 from datetime import datetime, timedelta
 from django.utils import timezone
 from django.http import FileResponse
+from reportlab.lib import colors
+from reportlab.lib.styles import getSampleStyleSheet
+from reportlab.platypus import Table, TableStyle, Paragraph, Spacer
+from reportlab.lib.units import inch
 import csv
 import io
 
@@ -16,6 +20,10 @@ from .serializers import (
     PriorityDistributionSerializer, PeakHoursSerializer, StreakSerializer
 )
 from .models import DailyReport, WeeklyReport, StreakLog
+from apps.core.export_utils import (
+    build_csv_response, build_pdf_response,
+    BRAND_COLOR, HEADER_COLOR, BORDER_COLOR
+)
 
 
 class AnalyticsOverviewView(APIView):
@@ -212,42 +220,140 @@ class ExportReportView(APIView):
     permission_classes = (permissions.IsAuthenticated,)
 
     def get(self, request):
-        """Export reports as CSV."""
-        period = request.query_params.get('period', 30)
+        """Export reports as CSV or PDF."""
         file_format = request.query_params.get('format', 'csv')
+        period = request.query_params.get('period', 30)
+        date_from = request.query_params.get('dateFrom', '')
+        date_to = request.query_params.get('dateTo', '')
 
-        period = AnalyticsService.validate_period(period)
+        period = int(period) if isinstance(period, str) else 30
+        filename_date = datetime.now().strftime('%Y%m%d')
 
-        reports_data = AnalyticsService.get_daily_reports(request.user, period, page=1, page_size=1000)
+        # Build date range
+        if date_from and date_to:
+            try:
+                start = datetime.strptime(date_from, '%Y-%m-%d').date()
+                end = datetime.strptime(date_to, '%Y-%m-%d').date()
+            except ValueError:
+                return Response(
+                    {'detail': 'Invalid date format. Use YYYY-MM-DD.'},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+        else:
+            end = timezone.now().date()
+            start = end - timedelta(days=period)
+
+        # Get analytics data
+        from apps.tasks.models import Task
+        overview_data = AnalyticsService.get_overview(request.user, period)
+        reports_data = AnalyticsService.get_daily_reports(
+            request.user, period, page=1, page_size=1000
+        )
         reports = reports_data['results']
 
-        if file_format == 'csv':
-            # Create CSV
-            output = io.StringIO()
-            writer = csv.writer(output)
+        if file_format == 'pdf':
+            return self._build_pdf(
+                overview_data, reports, request.user,
+                start, end, filename_date
+            )
+        return self._build_csv(reports, filename_date)
 
-            # Write header
-            writer.writerow(['Date', 'Tasks Completed', 'Tasks Created', 'Completion Rate %', 'Avg Time (min)'])
+    def _build_csv(self, reports, filename_date):
+        """Build CSV export."""
+        headers = [
+            'Date', 'Tasks Completed', 'Tasks Created',
+            'Completion Rate %', 'Avg Time (min)'
+        ]
+        rows = []
+        for report in reports:
+            completion_rate = (
+                (report.tasks_completed / max(report.tasks_created, 1) * 100)
+                if report.tasks_created > 0 else 0
+            )
+            rows.append([
+                report.date.strftime('%Y-%m-%d'),
+                report.tasks_completed,
+                report.tasks_created,
+                f"{completion_rate:.2f}",
+                f"{report.avg_completion_time_minutes:.2f}",
+            ])
+        return build_csv_response(
+            rows, headers,
+            f'analytics_report_{filename_date}.csv'
+        )
 
-            # Write data
-            for report in reports:
-                writer.writerow([
+    def _build_pdf(self, overview, reports, user, start, end, filename_date):
+        """Build PDF export."""
+        styles = getSampleStyleSheet()
+        elements = []
+
+        # Overview summary table
+        summary_data = [
+            ['Metric', 'Value'],
+            ['Total Completed', str(overview.get('total_completed', 0))],
+            ['Daily Average', str(round(overview.get('daily_average', 0), 1))],
+            ['Completion Rate', f"{overview.get('completion_rate', 0)}%"],
+            ['Period', f"{start} to {end}"],
+        ]
+        summary_table = Table(summary_data, colWidths=[3*inch, 3.5*inch])
+        summary_table.setStyle(TableStyle([
+            ('BACKGROUND', (0, 0), (-1, 0), BRAND_COLOR),
+            ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
+            ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+            ('BACKGROUND', (0, 1), (0, -1), HEADER_COLOR),
+            ('FONTNAME', (0, 1), (0, -1), 'Helvetica-Bold'),
+            ('FONTNAME', (1, 1), (1, -1), 'Helvetica'),
+            ('FONTSIZE', (0, 0), (-1, -1), 10),
+            ('GRID', (0, 0), (-1, -1), 0.5, BORDER_COLOR),
+            ('LEFTPADDING', (0, 0), (-1, -1), 10),
+            ('TOPPADDING', (0, 0), (-1, -1), 8),
+            ('BOTTOMPADDING', (0, 0), (-1, -1), 8),
+        ]))
+        elements.append(summary_table)
+        elements.append(Spacer(1, 20))
+
+        # Daily breakdown table
+        elements.append(Paragraph('Daily Breakdown', styles['Heading2']))
+        elements.append(Spacer(1, 10))
+        daily_headers = ['Date', 'Completed', 'Created', 'Rate %', 'Avg Time']
+        daily_data = [daily_headers]
+        for report in reports:
+            if report.tasks_completed > 0 or report.tasks_created > 0:
+                completion_rate = (
+                    (report.tasks_completed / max(report.tasks_created, 1) * 100)
+                    if report.tasks_created > 0 else 0
+                )
+                daily_data.append([
                     report.date.strftime('%Y-%m-%d'),
-                    report.tasks_completed,
-                    report.tasks_created,
-                    f"{(report.tasks_completed / max(report.tasks_created, 1) * 100):.2f}" if report.tasks_created > 0 else "0.00",
-                    f"{report.avg_completion_time_minutes:.2f}",
+                    str(report.tasks_completed),
+                    str(report.tasks_created),
+                    f"{completion_rate:.1f}",
+                    f"{report.avg_completion_time_minutes:.1f}",
                 ])
 
-            # Create response
-            output.seek(0)
-            response = FileResponse(output.getvalue().encode(), content_type='text/csv')
-            response['Content-Disposition'] = 'attachment; filename="analytics_export.csv"'
-            return response
+        if len(daily_data) > 1:
+            daily_table = Table(daily_data, colWidths=[
+                1.2*inch, 1.0*inch, 1.0*inch, 1.0*inch, 1.2*inch
+            ])
+            daily_table.setStyle(TableStyle([
+                ('BACKGROUND', (0, 0), (-1, 0), BRAND_COLOR),
+                ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
+                ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+                ('ROWBACKGROUNDS', (0, 1), (-1, -1),
+                 [colors.white, HEADER_COLOR]),
+                ('GRID', (0, 0), (-1, -1), 0.5, BORDER_COLOR),
+                ('FONTSIZE', (0, 0), (-1, -1), 9),
+                ('LEFTPADDING', (0, 0), (-1, -1), 10),
+                ('TOPPADDING', (0, 0), (-1, -1), 6),
+                ('BOTTOMPADDING', (0, 0), (-1, -1), 6),
+            ]))
+            elements.append(daily_table)
 
-        return Response(
-            {'detail': 'Unsupported format. Use format=csv.'},
-            status=status.HTTP_400_BAD_REQUEST
+        return build_pdf_response(
+            elements,
+            f'analytics_report_{filename_date}.pdf',
+            title=f'Analytics Report — {user.email}',
+            subtitle=f'Period: {start} to {end}'
         )
 
 

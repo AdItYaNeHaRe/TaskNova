@@ -9,10 +9,14 @@ import {
   Clock,
   Tag,
   AlertCircle,
+  Download,
 } from "lucide-react";
 import { useTask, useCompleteTask, useDeleteTask } from "../../hooks/useTasks";
+import { useExport } from "../../hooks/useExport";
 import { usePageTitle } from "../../hooks/usePageTitle";
 import Button from "../../components/ui/Button";
+import ExportModal from "../../components/export/ExportModal";
+import ExportProgressToast from "../../components/export/ExportProgressToast";
 import ConfirmDialog from "../../components/ui/ConfirmDialog";
 import TaskModal from "./components/TaskModal";
 import Badge from "../../components/ui/Badge";
@@ -31,10 +35,12 @@ const TaskDetailPage = () => {
   const navigate = useNavigate();
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [exportModalOpen, setExportModalOpen] = useState(false);
 
   const { data: task, isLoading } = useTask(parseInt(id));
   const completeTaskMutation = useCompleteTask();
   const deleteTaskMutation = useDeleteTask();
+  const { status, filename, exportSingleTask, isExporting } = useExport();
 
   if (isLoading) {
     return (
@@ -366,6 +372,16 @@ const TaskDetailPage = () => {
               </Button>
 
               <Button
+                variant="secondary"
+                fullWidth
+                onClick={() => setExportModalOpen(true)}
+                isLoading={isExporting}
+              >
+                <Download className="w-5 h-5" />
+                Export
+              </Button>
+
+              <Button
                 variant="danger"
                 fullWidth
                 onClick={() => setDeleteDialogOpen(true)}
@@ -405,6 +421,25 @@ const TaskDetailPage = () => {
         isDangerous
         isLoading={deleteTaskMutation.isPending}
       />
+
+      {/* Export Modal - Single Task */}
+      <ExportModal
+        isOpen={exportModalOpen}
+        onClose={() => setExportModalOpen(false)}
+        type="single-task"
+        taskId={task?.id}
+        onExport={exportSingleTask}
+        isExporting={isExporting}
+      />
+
+      {/* Export Progress Toast */}
+      {status && (
+        <ExportProgressToast
+          status={status}
+          filename={filename}
+          onDismiss={() => {}}
+        />
+      )}
     </div>
   );
 };

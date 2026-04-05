@@ -88,7 +88,8 @@ class UserProfileView(APIView):
             'profile': UserProfileSerializer(profile).data,
         }, status=status.HTTP_200_OK)
 
-    def put(self, request):
+    def _update_profile(self, request):
+        """Helper method for both PUT and PATCH requests"""
         try:
             profile = request.user.profile
         except UserProfile.DoesNotExist:
@@ -107,12 +108,14 @@ class UserProfileView(APIView):
             )
         user_serializer.save()
 
-        # Update profile fields (timezone, daily_task_goal)
+        # Update profile fields (timezone, daily_task_goal, work_start_time, work_end_time)
+        # Handle both 'daily_goal' (from frontend) and 'daily_task_goal' (model field)
+        daily_goal = request.data.get('daily_goal') or request.data.get('daily_task_goal')
         profile_data = {
             'timezone': request.data.get('timezone', profile.timezone),
-            'daily_task_goal': request.data.get(
-                'daily_task_goal', profile.daily_task_goal
-            ),
+            'daily_task_goal': daily_goal if daily_goal is not None else profile.daily_task_goal,
+            'work_start_time': request.data.get('work_start_time', profile.work_start_time),
+            'work_end_time': request.data.get('work_end_time', profile.work_end_time),
         }
         profile_serializer = UserProfileSerializer(
             profile,
@@ -126,6 +129,12 @@ class UserProfileView(APIView):
             'user': UserSerializer(request.user).data,
             'profile': profile_serializer.data,
         }, status=status.HTTP_200_OK)
+
+    def put(self, request):
+        return self._update_profile(request)
+
+    def patch(self, request):
+        return self._update_profile(request)
 
 
 class ChangePasswordView(APIView):

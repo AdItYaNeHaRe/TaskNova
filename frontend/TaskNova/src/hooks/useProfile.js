@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "../context/AuthContext";
 import * as profileService from "../services/profileService.js";
 
 const STALE_TIME = 10 * 60 * 1000; // 10 minutes
@@ -25,22 +26,42 @@ export const useUpdateProfile = () => {
 
 export const useUploadAvatar = () => {
   const queryClient = useQueryClient();
+  const { updateUser, user } = useAuth();
 
   return useMutation({
     mutationFn: profileService.uploadAvatar,
-    onSuccess: () => {
+    onSuccess: (data) => {
+      // Update profile query cache
       queryClient.invalidateQueries({ queryKey: ["profile"] });
+
+      // Also update auth context with new avatar URL
+      if (user) {
+        updateUser({
+          ...user,
+          avatar_url: data.avatar_url,
+        });
+      }
     },
   });
 };
 
 export const useRemoveAvatar = () => {
   const queryClient = useQueryClient();
+  const { updateUser, user } = useAuth();
 
   return useMutation({
     mutationFn: profileService.removeAvatar,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["profile"] });
+
+      // Clear avatar from auth context
+      if (user) {
+        updateUser({
+          ...user,
+          avatar_url: null,
+          avatar: null,
+        });
+      }
     },
   });
 };

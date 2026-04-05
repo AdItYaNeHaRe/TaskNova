@@ -2,6 +2,7 @@ import { Calendar, CheckSquare } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import Badge from "../../../components/ui/Badge";
 import EmptyState from "../../../components/ui/EmptyState";
+import { SkeletonTaskList } from "../../../components/ui/Skeleton";
 import {
   formatDate,
   formatRelativeDate,
@@ -13,12 +14,8 @@ import toast from "react-hot-toast";
 
 const UpcomingTasksSkeleton = () => (
   <div className="bg-white rounded-xl border border-gray-200 p-6">
-    <div className="h-6 bg-gray-200 rounded w-40 mb-6 animate-pulse" />
-    <div className="space-y-3">
-      {[1, 2, 3].map((i) => (
-        <div key={i} className="h-16 bg-gray-100 rounded-lg animate-pulse" />
-      ))}
-    </div>
+    <div className="h-6 bg-gray-200 rounded w-40 mb-6 shimmer" />
+    <SkeletonTaskList count={3} />
   </div>
 );
 

@@ -1,7 +1,16 @@
 import { useState } from "react";
+import {
+  TrendingUp,
+  BarChart3,
+  Brain,
+  CheckSquare,
+  AlertTriangle,
+} from "lucide-react";
 import { usePageTitle } from "../../hooks/usePageTitle";
 import useDashboard from "../../hooks/useDashboard";
 import Button from "../../components/ui/Button";
+import SectionHeader from "../../components/ui/SectionHeader";
+import { SkeletonDashboard } from "../../components/ui/Skeleton";
 import * as aiService from "../../services/aiService";
 import toast from "react-hot-toast";
 
@@ -81,22 +90,7 @@ const DashboardPage = () => {
         </div>
 
         {/* Loading State */}
-        {isLoading && (
-          <div className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              {[1, 2, 3, 4].map((i) => (
-                <div
-                  key={i}
-                  className="bg-white rounded-xl border border-gray-200 p-6 animate-pulse"
-                >
-                  <div className="h-12 bg-gray-200 rounded w-12 mb-4" />
-                  <div className="h-8 bg-gray-200 rounded w-24 mb-2" />
-                  <div className="h-4 bg-gray-200 rounded w-32" />
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
+        {isLoading && <SkeletonDashboard />}
 
         {/* Main Content */}
         {!isLoading && (
@@ -111,6 +105,15 @@ const DashboardPage = () => {
             )}
 
             {/* Charts Row */}
+            <div className="mb-8">
+              <SectionHeader
+                icon={TrendingUp}
+                title="Analytics"
+                subtitle="Track task completion and performance metrics"
+                status="● Live"
+                statusVariant="success"
+              />
+            </div>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
               {/* Completion Trend */}
               <CompletionTrendChart />
@@ -123,6 +126,13 @@ const DashboardPage = () => {
             </div>
 
             {/* Priority & Workload Row */}
+            <div className="mb-8">
+              <SectionHeader
+                icon={BarChart3}
+                title="Workload Overview"
+                subtitle="Current priorities and task distribution"
+              />
+            </div>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
               {/* Priority Chart */}
               <PriorityChart data={priorityDistribution} isLoading={false} />
@@ -136,6 +146,15 @@ const DashboardPage = () => {
             </div>
 
             {/* Bottom Row: Recommendations + Tasks */}
+            <div className="mb-8">
+              <SectionHeader
+                icon={Brain}
+                title="AI Insights & Tasks"
+                subtitle="Personalized recommendations and task list"
+                status="Updated 2m ago"
+                statusVariant="info"
+              />
+            </div>
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               {/* AI Recommendations */}
               <div className="lg:col-span-1">

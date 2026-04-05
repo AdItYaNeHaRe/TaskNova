@@ -2,18 +2,15 @@ import { AlertTriangle, CheckCircle } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import Badge from "../../../components/ui/Badge";
 import Button from "../../../components/ui/Button";
+import { SkeletonTaskList } from "../../../components/ui/Skeleton";
 import { getPriorityLabel, truncateText } from "../../../utils/helpers";
 import * as taskService from "../../../services/taskService";
 import toast from "react-hot-toast";
 
 const OverdueTasksSkeleton = () => (
   <div className="bg-white rounded-xl border border-gray-200 border-red-300 p-6 bg-red-50">
-    <div className="h-6 bg-red-200 rounded w-40 mb-6 animate-pulse" />
-    <div className="space-y-3">
-      {[1, 2].map((i) => (
-        <div key={i} className="h-16 bg-red-100 rounded-lg animate-pulse" />
-      ))}
-    </div>
+    <div className="h-6 bg-red-200 rounded w-40 mb-6 shimmer" />
+    <SkeletonTaskList count={2} />
   </div>
 );
 

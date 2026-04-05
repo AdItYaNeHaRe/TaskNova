@@ -398,7 +398,7 @@ Impact: Increases productivity for power users
 
 The TaskNova project is maintained by:
 
-- **Aditya Nehare** - [@yourgithub](https://github.com/yourusername)
+- **Aditya Nehare** - [@yourgithub](https://github.com/AdItYaNeHaRe)
 
 Feel free to reach out for guidance or questions!
 
@@ -412,8 +412,8 @@ By contributing to TaskNova, you agree that your contributions will be licensed 
 
 ## Questions?
 
-- 📧 Email: contact@tasknova.com
+- 📧 Email: adityanehare55@gmail.com
 - 💬 Discord: [Join our community]
-- 📓 Discussions: [GitHub Discussions](https://github.com/yourusername/TaskNova/discussions)
+- 📓 Discussions: [GitHub Discussions](https://github.com/AdItYaNeHaRe)
 
 Thank you for contributing to TaskNova! 🎉

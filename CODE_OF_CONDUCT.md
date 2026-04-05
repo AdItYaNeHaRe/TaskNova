@@ -38,7 +38,7 @@ Community leaders have the right and responsibility to:
 
 ## Reporting
 
-Instances of abusive, harassing, or otherwise unacceptable behavior may be reported to the community leaders responsible for enforcement at [conduct@tasknova.com](mailto:conduct@tasknova.com). All complaints will be reviewed and investigated promptly and fairly.
+Instances of abusive, harassing, or otherwise unacceptable behavior may be reported to the community leaders responsible for enforcement at [adityanehare55@gmail.com](mailto:adityanehare55@gmail.com). All complaints will be reviewed and investigated promptly and fairly.
 
 All community leaders are obligated to respect the privacy and security of the reporter of any incident.
 
@@ -53,11 +53,3 @@ Violation of the Code of Conduct may result in:
 1. **Warning** - For minor violations, a private warning may be issued
 2. **Temporary Ban** - Removal of participation privileges for a set period
 3. **Permanent Ban** - Permanent removal from the community
-
-## Attribution
-
-This Code of Conduct is adapted from the [Contributor Covenant](https://www.contributor-covenant.org), version 2.0.
-
----
-
-For more information, please visit [Contributor Covenant](https://www.contributor-covenant.org).

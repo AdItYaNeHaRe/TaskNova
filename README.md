@@ -667,7 +667,7 @@ Have questions or issues? Please:
 
 <div align="center">
 
-Made with ❤️ by the TaskNova Community
+Made with ❤️ by the Aditya Nehare
 
 ⭐ Star this repo if you find it helpful!
 

@@ -246,7 +246,7 @@ Before you begin, ensure you have:
 ### 1️⃣ Clone the Repository
 
 ```bash
-git clone https://github.com/yourusername/TaskNova.git
+git clone https://github.com/AdItYaNeHaRe/TaskNova.git
 cd TaskNova
 ```
 
